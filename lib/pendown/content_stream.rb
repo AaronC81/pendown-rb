@@ -67,6 +67,13 @@ module PenDown
         items << UnderlineEnd.new
       end
 
+      # Now we've plucked out any important bytes, re-encode as UTF-8.
+      items.each do |item|
+        if item.is_a?(Text)
+          item.content = item.content.force_encoding("Windows-1252").encode("UTF-8")
+        end
+      end
+
       items
     end
   end

@@ -54,7 +54,6 @@ module PenDown
           case c
           when ContentStream::Text
             # TODO: escape
-            # TODO: £ is not rendered correctly (\xA3) - encoding?
             
             # Multiple spaces, especially leading at the start of line, should be preserved in case
             # documents use them for layout - so swap them for non-breaking spaces
