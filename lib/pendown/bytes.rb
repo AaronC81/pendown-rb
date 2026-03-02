@@ -11,7 +11,11 @@ module PenDown
 
     def read_bytes(offset, read_size)
       raise ArgumentError, "offset cannot be negative (got #{offset})" if offset < 0
-      raise ArgumentError, "size cannot be negative or zero (got #{read_size})" if read_size <= 0
+      raise ArgumentError, "size cannot be negative (got #{read_size})" if read_size < 0
+
+      if read_size == 0
+        return ""
+      end
 
       if offset + read_size - 1 >= size
         raise ArgumentError, "read out of range (from #{offset} for #{read_size} bytes; slice is #{read_size})"

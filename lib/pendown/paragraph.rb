@@ -1,9 +1,8 @@
 require_relative 'diagnostics'
+require_relative 'content_stream'
 
 module PenDown
-  # TODO: FORMATTING.
-  
-  Paragraph = Data.define(:content, :page_number, :font_id, :horizontal_ruler_id, :colour_id, :justification, :leading_space_mpt, :line_count, :font_height_mpt) do
+  Paragraph = Data.define(:content, :content_stream, :page_number, :font_id, :horizontal_ruler_id, :colour_id, :justification, :leading_space_mpt, :line_count, :font_height_mpt) do
     extend Diagnostics::Emitter
 
     def self.from_bytes(bytes, diag)
@@ -35,7 +34,8 @@ module PenDown
       expect(diag, "justification trailer", "\0\0\0", bytes.read_bytes(25, 3))
 
       content = bytes.read_string(28, content_length)
-      new(content, page_number, font_id, horizontal_ruler_id, colour_id, justification, leading_space_mpt, line_count, font_height_mpt)
+      content_stream = ContentStream.from_content(content, diag)
+      new(content, content_stream, page_number, font_id, horizontal_ruler_id, colour_id, justification, leading_space_mpt, line_count, font_height_mpt)
     end
 
     # Fixed-size header
