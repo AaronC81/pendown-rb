@@ -2,7 +2,9 @@ require 'stringio'
 
 module PenDown
   class TypstDocument
-    def initialize
+    def initialize(page_numbers: false, extra_footer: nil)
+      @page_numbers = page_numbers
+      @extra_footer = extra_footer
       @output = StringIO.new
     end
 
@@ -15,6 +17,17 @@ module PenDown
       # TODO: don't currently parse vertical ruler so don't know how to set this
       outn "  margin: (left: 0mm, right: 0mm, top: 20mm, bottom: 20mm),"
       outn ")"
+      if @page_numbers || @extra_footer
+        outn "#set page(footer: context [ #pad(x: 15mm)[ "
+        if @extra_footer
+          outn @extra_footer
+        end
+        outn "  #h(1fr)"
+        if @page_numbers
+          outn '  Page  #counter(page).display("1 of 1", both: true)'
+        end
+        outn "]])"
+      end
 
       # TODO: bit of a guess, seems about right
       outn "#set par(spacing: 2mm, leading: 2mm)"

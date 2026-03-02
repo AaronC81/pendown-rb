@@ -1,0 +1,75 @@
+#!/usr/bin/env ruby
+
+require 'optparse'
+require 'tempfile'
+
+require_relative '../lib/pendown/bytes'
+require_relative '../lib/pendown/document'
+require_relative '../lib/pendown/diagnostics'
+require_relative '../lib/pendown/typst'
+
+emit_typst = false
+output_file = nil
+page_numbers = false
+datestamp = false
+
+OptionParser.new do |opts|
+  opts.banner = "Usage: pendown2pdf [options] <file,d40>"
+
+  opts.on("--emit-typst", "Emit Typst code instead of building a PDF") do
+    emit_typst = true
+  end
+
+  opts.on("-o NAME", "--output NAME", "Provide a custom output file name (defaults to same as input)") do |name|
+    output_file = name
+  end
+
+  opts.on("--page-numbers", "Add page numbers to footer") do
+    page_numbers = true
+  end
+
+  opts.on("--datestamp", "Add datestamp from neighbouring Disc Image Manager '.inf' file to footer") do
+    datestamp = true
+  end
+end.parse!
+
+abort "Missing input file" if ARGV.length == 0
+abort "--emit-typst may only be used with a single input" if emit_typst && ARGV.length > 1
+abort "-o/--output may only be used with a single input" if output_file && ARGV.length > 1
+
+diag = PenDown::Diagnostics::Console.new
+ARGV.each do |input|
+  bytes = PenDown::Bytes.new(File.binread(input))
+  doc = PenDown::Document.from_bytes(bytes, diag)
+
+  if datestamp
+    inf_content = File.read("#{input}.inf")
+    unless /DATETIME=(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/ === inf_content
+      abort "Could not read .inf file for --datestamp"
+    end
+    year, month, day, hour, minute, second = $1, $2, $3, $4, $5, $6
+    extra_footer = "#{day}/#{month}/#{year} #{hour}:#{minute}:#{second}"
+  end
+
+  typst = PenDown::TypstDocument.new(page_numbers: page_numbers, extra_footer: extra_footer)
+  typst.convert_from(doc, diag)
+
+  typst_file = Tempfile.new('pendown2pdf')
+  begin
+    typst_file.write(typst.output.to_s)
+    typst_file.flush
+
+    if output_file
+      pdf_output = output_file
+    else
+      pdf_output = "#{input}.pdf"
+    end
+    system("typst compile \"#{typst_file.path}\" \"#{pdf_output}\"")
+    unless $?.success?
+      abort "Error: Typst invocation failed"
+    end
+  ensure
+    typst_file.close
+    typst_file.unlink
+  end
+end
